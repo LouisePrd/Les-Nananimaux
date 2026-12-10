@@ -76,6 +76,7 @@ input:focus-visible {
 .layout {
   display: flex;
   height: 100vh;
+  height: 100dvh; /* mobile : suit la barre d'adresse qui apparaît et disparaît */
 }
 
 .stage {
@@ -98,6 +99,7 @@ input:focus-visible {
   top: 50%;
   left: calc(50% + 20px);
   width: min(780px, 88vh, 96%);
+  width: min(780px, 88dvh, 96%);
   aspect-ratio: 1;
   transform: translate(-50%, -47%);
   clip-path: var(--star);
@@ -121,10 +123,10 @@ h1 {
   bottom: 28px;
   left: 18px;
   margin: 0;
-  font-size: 128px;
+  font-size: 90px;
   font-weight: 700;
-  letter-spacing: -0.045em;
-  line-height: 0.9;
+  letter-spacing: -0.03em;
+  line-height: 0.6;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   white-space: nowrap;
@@ -148,7 +150,7 @@ h1 {
 .column {
   position: relative;
   z-index: 1;
-  width: 440px;
+  width: clamp(340px, 35vw, 440px);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -783,11 +785,12 @@ h1 {
   .stage {
     flex: none;
     height: 70vh;
-    min-height: 480px;
+    height: 70svh;
+    min-height: 420px;
   }
 
   h1 {
-    font-size: 72px;
+    font-size: 60px;
   }
 
   .column {
@@ -815,5 +818,78 @@ h1 {
 
   .gallery-heading h2 {
     font-size: 48px;
+  }
+}
+
+/* petits téléphones */
+@media (max-width: 480px) {
+  .stage {
+    height: 62svh;
+    min-height: 360px;
+  }
+
+  h1 {
+    left: 10px;
+    bottom: 16px;
+    font-size: 44px;
+  }
+
+  .hint {
+    right: 16px;
+    bottom: 16px;
+    font-size: 12px;
+  }
+
+  .column {
+    gap: 22px;
+    padding: 18px 16px 28px;
+  }
+
+  .sections {
+    gap: 16px;
+  }
+
+  .option::before {
+    width: 84px;
+    height: 84px;
+  }
+
+  .option .icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .slider {
+    grid-template-columns: 72px 1fr;
+    gap: 8px;
+  }
+
+  .history-list {
+    gap: 12px;
+  }
+
+  .history-item {
+    width: 56px;
+    height: 56px;
+  }
+
+  .gallery {
+    padding: 20px 16px 32px;
+  }
+
+  .gallery-heading h2 {
+    font-size: 38px;
+  }
+
+  .gallery-grid {
+    gap: 28px;
+  }
+
+  .notice-panel {
+    padding: 22px 20px 24px;
+  }
+
+  .notice-panel h2 {
+    font-size: 32px;
   }
 }

@@ -41,6 +41,18 @@ controls.maxPolarAngle = Math.PI / 2 - 0.05; // pas sous le sol
 controls.autoRotateSpeed = 1.2;
 controls.addEventListener('start', () => (controls.autoRotate = false));
 
+// Sur écran tactile en une colonne, la scène occupe presque tout l'écran : on laisse
+// le glissé vertical faire défiler la page, le glissé horizontal fait tourner la Nana
+const touchScroll = window.matchMedia('(max-width: 900px) and (pointer: coarse)');
+function updateTouchAction() {
+  canvas.style.touchAction = touchScroll.matches ? 'pan-y' : 'none';
+}
+updateTouchAction();
+touchScroll.addEventListener('change', updateTouchAction);
+if (window.matchMedia('(pointer: coarse)').matches) {
+  document.querySelector('#hint-text').textContent = 'glisser sur le côté pour la faire tourner';
+}
+
 const sun = new THREE.DirectionalLight(0xffffff, 1.8);
 sun.position.set(3, 7, 5);
 sun.castShadow = true;

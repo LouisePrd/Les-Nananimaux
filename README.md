@@ -1,11 +1,10 @@
 # Les Nananimaux
 
-- [Présentation Canva](https://canva.link/tyggqsz9scrbp8v)
 - [Site web](les-nananimaux.netlify.app/)
 
 Des sculptures 3D générées par ordinateur, inspirées des **Nanas** de Niki de Saint Phalle avec des attributs animaux : cornes, oreilles, antennes, ailes, nageoires, queues…
 
-Chaque clic sur **Générer** donne naissance à une nouvelle créature, unique.
+Chaque clic sur **Nouvelle Nana** donne naissance à une nouvelle créature, unique.
 
 ## Le projet
 
@@ -29,6 +28,5 @@ Le résultat est une famille de créatures hybrides, à mi-chemin entre Nana et 
 
 ## Résultat
 
-<img width="2906" height="1720" alt="Les Nananimaux(2)" src="https://github.com/user-attachments/assets/fd966a15-86b6-43bd-8431-28d5e05fdc89" />
-<img width="2906" height="1720" alt="Les Nananimaux(1)" src="https://github.com/user-attachments/assets/0c26be91-dd41-487c-b6ff-aa26c1e9927c" />
-
+![L'atelier : une Nana aux bois de cerf et aux ailes de papillon](docs/atelier-cerf.jpg)
+![L'atelier : une Nana aux oreilles de lapin, tirée au hasard](docs/atelier-lapin.jpg)

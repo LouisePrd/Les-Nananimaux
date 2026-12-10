@@ -28,5 +28,5 @@ Le résultat est une famille de créatures hybrides, à mi-chemin entre Nana et 
 
 ## Résultat
 
-![L'atelier : une Nana aux bois de cerf et aux ailes de papillon](docs/atelier-cerf.jpg)
-![L'atelier : une Nana aux oreilles de lapin, tirée au hasard](docs/atelier-lapin.jpg)
+![L'atelier : une Nana aux bois de cerf et aux ailes de papillon](imgs/atelier-cerf.jpg)
+![L'atelier : une Nana aux oreilles de lapin, tirée au hasard](imgs/atelier-lapin.jpg)

@@ -173,15 +173,20 @@ function updateUrl() {
 // Vignette carrée cadrée sur la sculpture (sa boîte projetée à l'écran)
 function captureThumbnail() {
   renderer.render(scene, camera);
-  const size = 360;
+  // 720 px : nette dans les cartes de la galerie (300 à 450 px de large) sur écran Retina
+  const { x, y, side } = thumbnailFrame();
+  const size = Math.round(Math.min(720, side)); // jamais plus grand que la zone capturée
   const thumb = document.createElement('canvas');
   thumb.width = thumb.height = size;
-  const { x, y, side } = thumbnailFrame();
   const ctx = thumb.getContext('2d');
   ctx.fillStyle = '#ffffff'; // le canevas est transparent : fond blanc pour le JPEG
   ctx.fillRect(0, 0, size, size);
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(canvas, x, y, side, side, 0, 0, size, size);
-  return thumb.toDataURL('image/jpeg', 0.85);
+  // WebP : environ deux fois plus léger que le JPEG à qualité égale, la galerie tient
+  // plus de Nanas dans le localStorage. Sans WebP, le navigateur renvoie du PNG : on prend du JPEG.
+  const webp = thumb.toDataURL('image/webp', 0.82);
+  return webp.startsWith('data:image/webp') ? webp : thumb.toDataURL('image/jpeg', 0.85);
 }
 
 // Carré (en pixels du canevas) qui contient toute la sculpture, avec une marge
@@ -294,6 +299,53 @@ const gallery = createGallery({
   },
   onSelect: showSaved,
 });
+
+// Les premières versions gardaient des vignettes de 360 px, floues dans la galerie :
+// on refait chacune une fois, de face, sans toucher à la Nana affichée.
+const SHARP_THUMB = 600;
+
+function captureSaved(key) {
+  const saved = fromQuery(key);
+  const params = drawParams(saved.seed, saved.settings);
+  const root = assemble(params, (features) => paintTexture({ ...params, features }));
+  const shown = current;
+  const position = camera.position.clone();
+  const target = controls.target.clone();
+
+  if (shown) shown.visible = false;
+  scene.add(root);
+  current = root; // thumbnailFrame cadre sur `current`
+  const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
+  camera.position.set(0, size.y * 0.47, 0).addScaledVector(new THREE.Vector3(0, 0.12, 1).normalize(), Math.max(size.y, size.x * 0.8) * 2.3);
+  camera.lookAt(0, size.y * 0.47, 0);
+  const thumb = captureThumbnail();
+
+  scene.remove(root);
+  root.traverse((o) => o.material?.map?.dispose());
+  dispose(root);
+  current = shown;
+  if (shown) shown.visible = true;
+  camera.position.copy(position);
+  camera.lookAt(target);
+  return thumb;
+}
+
+async function sharpenOldThumbnails() {
+  for (const { key, thumb } of gallery.keysAndThumbs()) {
+    const img = new Image();
+    img.src = thumb;
+    await img.decode().catch(() => {});
+    if (img.naturalWidth >= SHARP_THUMB) continue;
+    // une vignette par image, pour ne pas figer la page ; on attend la fin d'une reconstruction
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    if (swarm || pendingBuild) {
+      setTimeout(sharpenOldThumbnails, 2000);
+      return;
+    }
+    if (!gallery.replaceThumb(key, captureSaved(key))) return; // plus de place : on arrête
+  }
+}
+setTimeout(sharpenOldThumbnails, 1500); // après l'écran de chargement
 
 function generate() {
   seed = newSeed();

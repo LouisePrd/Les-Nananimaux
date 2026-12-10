@@ -150,6 +150,20 @@ export function createGallery({ currentKey, capture, isSwarm, onSelect, onSwarm,
     updateNav();
   }
 
+  // Remplace la vignette d'une Nana déjà gardée (vignettes anciennes, trop petites).
+  // Sans place dans le localStorage, on garde l'ancienne sans prévenir : rien n'est perdu.
+  function replaceThumb(key, thumb) {
+    const next = items.map((item) => (item.key === key ? { ...item, thumb } : item));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      items = next;
+      refresh();
+    } catch {
+      return false;
+    }
+    return true;
+  }
+
   refresh();
-  return { refresh };
+  return { refresh, replaceThumb, keysAndThumbs: () => items.map(({ key, thumb }) => ({ key, thumb })) };
 }

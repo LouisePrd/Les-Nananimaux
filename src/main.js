@@ -158,18 +158,47 @@ function updateUrl() {
   history.replaceState(null, '', `?${toQuery(seed, settings)}`);
 }
 
-// Vignette carrée prise au centre de la vue
+// Vignette carrée cadrée sur la sculpture (sa boîte projetée à l'écran)
 function captureThumbnail() {
   renderer.render(scene, camera);
   const size = 360;
   const thumb = document.createElement('canvas');
   thumb.width = thumb.height = size;
-  const side = Math.min(canvas.width, canvas.height) * 0.8; // un peu serré sur la Nana
+  const { x, y, side } = thumbnailFrame();
   const ctx = thumb.getContext('2d');
   ctx.fillStyle = '#ffffff'; // le canevas est transparent : fond blanc pour le JPEG
   ctx.fillRect(0, 0, size, size);
-  ctx.drawImage(canvas, (canvas.width - side) / 2, (canvas.height - side) / 2, side, side, 0, 0, size, size);
+  ctx.drawImage(canvas, x, y, side, side, 0, 0, size, size);
   return thumb.toDataURL('image/jpeg', 0.85);
+}
+
+// Carré (en pixels du canevas) qui contient toute la sculpture, avec une marge
+// pour qu'elle tienne dans les vignettes rondes
+function thumbnailFrame() {
+  const W = canvas.width;
+  const H = canvas.height;
+  const fallback = { side: Math.min(W, H) * 0.8 };
+  if (!current) return { ...fallback, x: (W - fallback.side) / 2, y: (H - fallback.side) / 2 };
+  const box = new THREE.Box3().setFromObject(current);
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const corner = new THREE.Vector3();
+  for (let i = 0; i < 8; i++) {
+    corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+    corner.project(camera);
+    const px = ((corner.x + 1) / 2) * W;
+    const py = ((1 - corner.y) / 2) * H;
+    minX = Math.min(minX, px);
+    maxX = Math.max(maxX, px);
+    minY = Math.min(minY, py);
+    maxY = Math.max(maxY, py);
+  }
+  // la boîte englobante est un peu large : une marge légère suffit pour le cercle
+  const side = Math.min(Math.max(maxX - minX, maxY - minY) * 1.12, W, H);
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const x = Math.min(Math.max(cx - side / 2, 0), W - side);
+  const y = Math.min(Math.max(cy - side / 2, 0), H - side);
+  return { x, y, side };
 }
 
 // Mini-Nanas : une par Nana de la galerie

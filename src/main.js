@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import '@fontsource/patrick-hand';
-import { createRandom, createStream, newSeed } from './random.js';
+import '@fontsource/familjen-grotesk/500.css';
+import '@fontsource/familjen-grotesk/700.css';
+import { createStream, newSeed } from './random.js';
 import { createMaterials } from './materials.js';
 import { buildBody } from './body.js';
 import { addAnimalAttributes } from './attributes.js';
-import { drawParams, fromQuery, toQuery } from './params.js';
+import { drawParams, fromQuery, nanaNumber, toQuery } from './params.js';
 import { createPanel } from './panel.js';
 import { paintTexture } from './paint.js';
 import { buildSocle, SOCLE_THICKNESS } from './socle.js';
@@ -15,40 +16,16 @@ import { coverWithMinis, disposeKit, makeKit } from './swarm.js';
 import { createGallery } from './gallery.js';
 import './style.css';
 
-const BACKGROUND = '#fbf8f1'; // même crème que l'intérieur des cadres
-
-// Texture de grain :
-function grainTexture(baseColor, strength, size = 512) {
-  const grain = document.createElement('canvas');
-  grain.width = grain.height = size;
-  const ctx = grain.getContext('2d');
-  ctx.fillStyle = baseColor;
-  ctx.fillRect(0, 0, size, size);
-  const image = ctx.getImageData(0, 0, size, size);
-  for (let i = 0; i < image.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * strength;
-    image.data[i] += n;
-    image.data[i + 1] += n;
-    image.data[i + 2] += n;
-  }
-  ctx.putImageData(image, 0, 0);
-  const texture = new THREE.CanvasTexture(grain);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  return texture;
-}
-
 // ---------- Scène ----------
 const canvas = document.querySelector('#scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+// fond transparent : l'étoile de la page se voit derrière la sculpture
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
 const scene = new THREE.Scene();
-scene.background = grainTexture(BACKGROUND, 12, 1024); // fond légèrement granuleux
-scene.fog = new THREE.Fog(BACKGROUND, 14, 32);
 
 // Environnement « studio » pour les reflets de la laque
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -73,12 +50,9 @@ sun.shadow.camera.right = sun.shadow.camera.top = 5;
 sun.shadow.bias = -0.0005;
 scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xd8cfc0, 0.6));
 
-const floor = new THREE.Mesh(
-  new THREE.CircleGeometry(40, 64),
-  new THREE.MeshStandardMaterial({ map: grainTexture('#e4ddd0', 18), roughness: 0.95 }),
-);
+// sol invisible qui ne garde que l'ombre portée
+const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.ShadowMaterial({ opacity: 0.22 }));
 floor.rotation.x = -Math.PI / 2;
-floor.material.map.repeat.set(10, 10); // grain répété sur tout le sol
 floor.receiveShadow = true;
 scene.add(floor);
 
@@ -143,13 +117,16 @@ function build({ reframe }) {
     camera.position.copy(controls.target).addScaledVector(direction, height * 2.3);
     controls.autoRotate = true;
     bornAt = performance.now();
+    if (!swarm) rememberDraw(seed);
   }
 
   panel.show(params);
+  document.querySelector('#number').textContent = nanaNumber(seed);
   document.querySelector('#favorite').hidden = Boolean(swarm);
   controls.zoomToCursor = Boolean(swarm); // pour aller voir une mini-Nana précise
   if (!swarm) updateUrl();
   gallery.refresh();
+  showHistory();
 }
 
 // Peindre la texture prend quelques dizaines de millisecondes : on la garde tant que
@@ -176,28 +153,6 @@ function dispose(object) {
 }
 
 // ---------- Interface ----------
-const TITLE_COLORS = ['#e63946', '#f4c430', '#1d4fd8', '#2a9d4f', '#ff7eb6', '#ff8c1a', '#7b3fbf', '#25b8c9'];
-function danceTitle(title) {
-  const random = createRandom(7);
-  const colors = random.shuffle(TITLE_COLORS);
-  const text = title.textContent;
-  let n = 0;
-  title.setAttribute('aria-label', text);
-  title.innerHTML = [...text]
-    .map((char) => {
-      if (char === ' ') return '<span class="space" aria-hidden="true"> </span>';
-      const style = [
-        `--color: ${colors[n++ % colors.length]}`,
-        `--tilt: ${random.range(-11, 11).toFixed(1)}deg`,
-        `--lift: ${random.range(-0.1, 0.1).toFixed(2)}em`,
-        `--size: ${random.range(0.9, 1.12).toFixed(2)}`,
-      ].join('; ');
-      return `<span aria-hidden="true" style="${style}">${char}</span>`;
-    })
-    .join('');
-}
-danceTitle(document.querySelector('h1'));
-
 // L'adresse garde la graine et les réglages fixés : recharger la page redonne la même sculpture
 function updateUrl() {
   history.replaceState(null, '', `?${toQuery(seed, settings)}`);
@@ -206,13 +161,14 @@ function updateUrl() {
 // Vignette carrée prise au centre de la vue
 function captureThumbnail() {
   renderer.render(scene, camera);
-  const size = 240;
+  const size = 360;
   const thumb = document.createElement('canvas');
   thumb.width = thumb.height = size;
-  const side = Math.min(canvas.width, canvas.height);
-  thumb
-    .getContext('2d')
-    .drawImage(canvas, (canvas.width - side) / 2, (canvas.height - side) / 2, side, side, 0, 0, size, size);
+  const side = Math.min(canvas.width, canvas.height) * 0.8; // un peu serré sur la Nana
+  const ctx = thumb.getContext('2d');
+  ctx.fillStyle = '#ffffff'; // le canevas est transparent : fond blanc pour le JPEG
+  ctx.fillRect(0, 0, size, size);
+  ctx.drawImage(canvas, (canvas.width - side) / 2, (canvas.height - side) / 2, side, side, 0, 0, size, size);
   return thumb.toDataURL('image/jpeg', 0.85);
 }
 
@@ -239,22 +195,63 @@ function miniKits(keys) {
   });
 }
 
+// Derniers tirages : les 3 dernières Nanas générées, pour revenir en arrière
+const HISTORY_SIZE = 3;
+const draws = [];
+const historyBox = document.querySelector('.history');
+const historyList = document.querySelector('#history-list');
+
+// vignette prise une fois l'apparition « pop » finie, si la Nana est toujours affichée
+function rememberDraw(drawSeed) {
+  if (draws.some((entry) => entry.seed === drawSeed)) return;
+  setTimeout(() => {
+    if (seed !== drawSeed || swarm) return;
+    draws.push({ seed: drawSeed, key: toQuery(seed, settings), thumb: captureThumbnail() });
+    if (draws.length > HISTORY_SIZE) draws.shift();
+    showHistory();
+  }, 500);
+}
+
+function showHistory() {
+  historyBox.hidden = draws.length === 0;
+  historyList.innerHTML = draws
+    .map(({ seed: s, thumb }, i) => {
+      const current = !swarm && s === seed;
+      const label = current ? `Tirage n° ${nanaNumber(s)}, affiché` : `Revenir au tirage n° ${nanaNumber(s)}`;
+      return `<button class="history-item" data-index="${i}" aria-label="${label}" ${current ? 'aria-current="true"' : ''}><img src="${thumb}" alt="" /></button>`;
+    })
+    .join('');
+}
+
+historyList.addEventListener('click', (e) => {
+  const item = e.target.closest('.history-item');
+  if (item) showSaved(draws[Number(item.dataset.index)].key);
+});
+
+// Affiche une Nana décrite par sa clé (galerie, derniers tirages)
+function showSaved(key) {
+  const saved = fromQuery(key);
+  seed = saved.seed;
+  Object.assign(settings, saved.settings);
+  swarm = null;
+  requestBuild({ reframe: true });
+}
+
 const gallery = createGallery({
   currentKey: () => toQuery(seed, settings),
   capture: captureThumbnail,
+  isSwarm: () => Boolean(swarm),
+  onAtelier: () => {
+    swarm = null;
+    requestBuild({ reframe: true });
+  },
   // grande Nana recouverte de mini-Nanas de la galerie
   onSwarm: (keys) => {
     swarm = miniKits(keys);
     seed = newSeed();
     requestBuild({ reframe: true });
   },
-  onSelect: (key) => {
-    const saved = fromQuery(key);
-    seed = saved.seed;
-    Object.assign(settings, saved.settings);
-    swarm = null;
-    requestBuild({ reframe: true });
-  },
+  onSelect: showSaved,
 });
 
 function generate() {

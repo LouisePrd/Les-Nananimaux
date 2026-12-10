@@ -90,6 +90,11 @@ export function drawParams(seed, settings) {
   };
 }
 
+// Numéro affiché de la Nana (« n° 0412 »), tiré de sa graine
+export function nanaNumber(seed) {
+  return String(seed % 10000).padStart(4, '0');
+}
+
 // Valeur actuelle d'un réglage, qu'elle soit imposée ou tirée au hasard (pour l'affichage)
 export function currentValue(params, key) {
   if (key === 'motif') return params.motif;

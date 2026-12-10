@@ -13,99 +13,109 @@
         display: grid;
         place-content: center;
         justify-items: center;
-        gap: 18px;
-        background: #f8ede3;
-        color: #63516a;
-        font: 1.3rem 'Patrick Hand', 'Comic Sans MS', cursive;
-        letter-spacing: 0.15em;
-        text-transform: uppercase;
+        gap: 22px;
+        background: #ffffff;
+        color: #1a1816;
+        font: 700 1.2rem 'Familjen Grotesk', 'Helvetica Neue', Arial, sans-serif;
+        letter-spacing: -0.01em;
         transition: opacity 0.5s;
       }
       #loader.done {
         opacity: 0;
         pointer-events: none;
       }
-      .loader-dots {
-        display: flex;
-        gap: 12px;
+      #loader p {
+        margin: 0;
       }
-      .loader-dots span {
-        width: 18px;
-        height: 18px;
-        border: 2.5px solid #63516a;
-        border-radius: 50%;
-        animation: loader-bounce 0.9s ease-in-out infinite;
+      .loader-star {
+        width: 72px;
+        height: 72px;
+        background-color: #2340c9;
+        background-image: radial-gradient(circle, rgba(10, 16, 60, 0.35) 1.2px, transparent 1.7px);
+        background-size: 7px 7px;
+        clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+        filter: drop-shadow(5px 4px 0 #f4b71e);
+        animation: loader-spin 1.4s cubic-bezier(0.6, 0, 0.4, 1) infinite;
       }
-      .loader-dots span:nth-child(1) { background: #e63946; }
-      .loader-dots span:nth-child(2) { background: #f4c430; animation-delay: 0.15s; }
-      .loader-dots span:nth-child(3) { background: #1d4fd8; animation-delay: 0.3s; }
-      .loader-dots span:nth-child(4) { background: #ff7eb6; animation-delay: 0.45s; }
-      @keyframes loader-bounce {
-        0%, 100% { transform: translateY(0) rotate(0); }
-        50% { transform: translateY(-14px) rotate(-8deg); }
+      @keyframes loader-spin {
+        to { transform: rotate(144deg); }
       }
     </style>
   </head>
   <body>
-    <svg width="0" height="0" style="position: absolute">
-      <filter id="sketch">
-        <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-        <feDisplacementMap in="SourceGraphic" scale="3.5" />
-      </filter>
-    </svg>
-
     <div id="loader" role="status">
-      <div class="loader-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="loader-star" aria-hidden="true"></div>
       <p>Chargement…</p>
     </div>
 
     <main class="layout">
-      <h1>Les Nananimaux</h1>
-
-      <aside class="column column-left">
-        <div id="carousels"></div>
-        <div id="palettes"></div>
-      </aside>
-
-      <section class="stage-column">
-        <div class="stage sketch">
-          <canvas id="scene"></canvas>
-        </div>
-        <div class="bottom-row">
-          <button id="favorite" class="sketch icon-button" aria-label="Garder dans la galerie"></button>
-          <button id="generate" class="sketch">Générer</button>
-          <button id="open-gallery" class="sketch">Galerie <span id="gallery-count"></span></button>
-          <button id="swarm" class="sketch">Essaim</button>
-        </div>
+      <!-- La sculpture -->
+      <section class="stage" aria-label="La sculpture">
+        <div class="star star-shadow" aria-hidden="true"></div>
+        <div class="star star-cobalt" aria-hidden="true"></div>
+        <canvas id="scene"></canvas>
+        <h1>Nananimaux</h1>
+        <p class="hint">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /></svg>
+          glisser pour la faire tourner
+        </p>
       </section>
 
-      <aside class="column column-right">
-        <div id="poses"></div>
-        <div id="silhouette"></div>
+      <!-- L'atelier -->
+      <aside class="column" aria-label="Atelier">
+        <nav class="sections" aria-label="Sections">
+          <button id="nav-atelier" class="nav-link" aria-current="page">atelier</button>
+          <button id="open-gallery" class="nav-link">galerie <span id="gallery-count"></span></button>
+          <button id="swarm" class="nav-link">essaim</button>
+        </nav>
+
+        <p class="number" aria-live="polite"><span class="number-sign">n°</span><span id="number"></span></p>
+
+        <div id="panel" class="panel"></div>
+
+        <div class="actions">
+          <button id="generate" class="cobalt">Nouvelle Nana</button>
+          <button id="favorite" class="heart-button" aria-label="Garder cette Nana dans la galerie"></button>
+        </div>
+
+        <div class="history" hidden>
+          <span class="history-title">derniers tirages</span>
+          <div id="history-list" class="history-list"></div>
+        </div>
       </aside>
     </main>
 
+    <!-- grain de papier par-dessus tout -->
+    <div class="grain" aria-hidden="true"></div>
+
     <!-- Galerie des Nanas gardées -->
-    <div id="gallery" class="gallery" hidden>
-      <div class="gallery-panel sketch">
-        <div class="gallery-header">
-          <h2>Galerie</h2>
-          <button class="gallery-close sketch" aria-label="Fermer">×</button>
+    <div id="gallery" class="gallery" role="dialog" aria-labelledby="gallery-title" hidden>
+      <p class="gallery-vertical" aria-hidden="true">Nananimaux</p>
+      <header class="gallery-header">
+        <div class="gallery-heading">
+          <h2 id="gallery-title">galerie</h2>
+          <span class="gallery-count"></span>
         </div>
-        <p class="gallery-empty">Aucune Nana gardée pour l'instant : cliquez sur ♡ pour garder celle qui vous plaît.</p>
-        <div class="gallery-grid"></div>
-      </div>
+        <div class="gallery-tools">
+          <button class="gallery-swarm cobalt">Faire l’essaim</button>
+          <button class="gallery-close" aria-label="Fermer la galerie">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      </header>
+      <p class="gallery-empty">Aucune Nana gardée pour l’instant : cliquez sur le cœur pour garder celle qui vous plaît.</p>
+      <section class="gallery-grid" aria-label="Nanas gardées"></section>
     </div>
 
     <!-- Essaim demandé alors que la galerie est vide -->
     <div id="swarm-notice" class="notice" hidden>
-      <div class="notice-panel sketch" role="dialog" aria-labelledby="swarm-notice-title">
-        <h2 id="swarm-notice-title">Essaim</h2>
+      <div class="notice-panel" role="dialog" aria-labelledby="swarm-notice-title">
+        <h2 id="swarm-notice-title">essaim</h2>
         <p>
-          L'essaim est une grande Nana générée à partir de de toutes les Nanas de votre galerie… qui est encore vide&nbsp;!
-          Sauvegardez d'abord quelques Nanas avec ♡.
+          L’essaim est une grande Nana faite de toutes les Nanas de votre galerie… qui est encore vide&nbsp;!
+          Gardez d’abord quelques Nanas avec le cœur.
         </p>
-        <button class="notice-close sketch">D'accord</button>
+        <button class="notice-close cobalt">D’accord</button>
       </div>
     </div>
 

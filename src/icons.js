@@ -1,5 +1,4 @@
-// Petites icônes au trait pour les carrousels d'attributs (viewBox 64×64).
-// Le filtre SVG « sketch » (dans index.html) leur donne l'aspect dessiné à la main.
+// Petites icônes au trait pour les vignettes d'attributs et de motifs (viewBox 64×64).
 
 const HEAD = '<circle cx="32" cy="42" r="12"/>';
 const FRAME = '<rect x="12" y="12" width="40" height="40" rx="6"/>';
